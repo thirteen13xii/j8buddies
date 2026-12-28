@@ -1,0 +1,171 @@
+{
+  "snapshot_at": "2026-12-28T10:43:21.581894+00:00",
+  "record_counts": {
+    "users": 1,
+    "resources": 1,
+    "ratings": 1,
+    "previews": 2
+  },
+  "files": [
+    {
+      "path": "accounts.py",
+      "bytes": 700,
+      "sha256": "23b6da8d4b964a77d9d93f98f35d17dca8da764304459c7fbdc0b31e654160b0"
+    },
+    {
+      "path": "app.py",
+      "bytes": 15733,
+      "sha256": "2e6c7c3ca78adea099c5a8fba44d734906b5dca6753fb3cc4d9e9d152fe2cb87"
+    },
+    {
+      "path": "data/j8buddies.sqlite3",
+      "bytes": 45056,
+      "sha256": "2c858549c03726e3171d36d64fec8545d997414f97d9af37f5a089f9b4329245"
+    },
+    {
+      "path": "data/uploads/0a1197e44ef042d1bd2bacac6bc89e1e.mp4",
+      "bytes": 1100192,
+      "sha256": "5ca938371b76534f24fbac36d7c2917c4e56dbb15d13cd5be54ea11a8e71f943"
+    },
+    {
+      "path": "data/uploads/f499c485be2c4f108bb370583f664f94.jpg",
+      "bytes": 325389,
+      "sha256": "0105773e50212e2de23099bb9fb90077e00d20338ae510a7e8bf3ebdb1ebad4b"
+    },
+    {
+      "path": "deploy/j8buddies-uv.service",
+      "bytes": 645,
+      "sha256": "304ae96113b929e80c7577977b99b3bb530965e51cdef57a5e582efa083b5a90"
+    },
+    {
+      "path": "deploy/nginx.conf.example",
+      "bytes": 790,
+      "sha256": "0ef0e4dd6c88e1e7bb443c7b33c560738a5e6d71bbc0ec0b72de4eb2323a20af"
+    },
+    {
+      "path": "DEPLOY-UV.md",
+      "bytes": 3961,
+      "sha256": "45bb8dd2caf77b0cbd1ff7bcc2d3cbcb8eb894eb2540b24c3da97fa904e14c6e"
+    },
+    {
+      "path": "pyproject.toml",
+      "bytes": 285,
+      "sha256": "5eb239e0def855ebfec04fd12249a2bcfc8ef0602d477345852fbc1c24e2a2b4"
+    },
+    {
+      "path": "README.md",
+      "bytes": 3961,
+      "sha256": "45bb8dd2caf77b0cbd1ff7bcc2d3cbcb8eb894eb2540b24c3da97fa904e14c6e"
+    },
+    {
+      "path": "requirements.txt",
+      "bytes": 78,
+      "sha256": "0d3812ff9e6a33b64ef18b5e26743a463f9bda1bd1efcd662457342fda7096d0"
+    },
+    {
+      "path": "run.py",
+      "bytes": 2448,
+      "sha256": "176777f83fa873e7cfbc1133ca54d54be80d3fdf937331eb82eccd23f934a1ec"
+    },
+    {
+      "path": "static/app.js",
+      "bytes": 34507,
+      "sha256": "5b86f39457871350cfa31c913b2459adf50f0bccb75d67270abec61ca817531e"
+    },
+    {
+      "path": "static/demo/archive.svg",
+      "bytes": 827,
+      "sha256": "630cfd2c4a752bc4b8fa891fea8250ace131932b6ffa0e245036c0593eab8cc9"
+    },
+    {
+      "path": "static/demo/city.svg",
+      "bytes": 977,
+      "sha256": "3e3b43fc2c034328a86238d62b69e601cfeb7839aa83129015c18e014c22b74d"
+    },
+    {
+      "path": "static/demo/forms.svg",
+      "bytes": 624,
+      "sha256": "1a76800ddcf3b3431308f79f3e732bfd7e0bbeeab4387b5e2837ae3403930002"
+    },
+    {
+      "path": "static/demo/toolkit.svg",
+      "bytes": 960,
+      "sha256": "00eb20dd098b8e773212af7401a12bccbfdc4bb9ce8d9ae590a6f6255ab6efca"
+    },
+    {
+      "path": "static/experience.css",
+      "bytes": 18057,
+      "sha256": "d8b463f4873e9f0b5a736a21ae0dce1d9d2a4ff5a24910899f061660e2bd78ce"
+    },
+    {
+      "path": "static/favicon.svg",
+      "bytes": 333,
+      "sha256": "832813479a55a4eebe759a6e2c46a859f60db8614948998812606b2469cc832f"
+    },
+    {
+      "path": "static/fonts/buddy-display.woff2",
+      "bytes": 2384,
+      "sha256": "d03a4b2ca251871bd604cf6cd65da0e4ebf3af9da2186d70aceec26f03bff051"
+    },
+    {
+      "path": "static/fonts/buddy-sans.woff2",
+      "bytes": 108136,
+      "sha256": "5433e88882d8ad12b58f37f51a43a3aa3b1ec007dc2c3df6f1d6118a04c2b444"
+    },
+    {
+      "path": "static/fonts/notosanssc-OFL.txt",
+      "bytes": 4388,
+      "sha256": "1c05c68c34f9708415aada51f17e1b0092d2cea709bf4a94cd38114f9e73d7d9"
+    },
+    {
+      "path": "static/fonts/notoserifsc-OFL.txt",
+      "bytes": 4350,
+      "sha256": "5e0da210fb04058a8c0087985d2d456b931c2579811a49655721d3cf0c36b6d6"
+    },
+    {
+      "path": "static/fonts/README.txt",
+      "bytes": 247,
+      "sha256": "af218fbc4aace9be1ea235c8041f2c529b3ebb1cc81238c5fac7ca2de5c428da"
+    },
+    {
+      "path": "static/images/naibai.png",
+      "bytes": 290557,
+      "sha256": "309a35e2fa3af018d941d321826708ae1d94c488e526517488d63939f7c89fa4"
+    },
+    {
+      "path": "static/images/paper-grain.svg",
+      "bytes": 399,
+      "sha256": "56f6edbe13d590d8e8c5c6993ba46d29d23ec50511cbfde747d92ccb1e2ea7f2"
+    },
+    {
+      "path": "static/index.html",
+      "bytes": 17908,
+      "sha256": "45b448e6385527d987d43524b92783c67b40210adb233c7e7968d47bfc822a83"
+    },
+    {
+      "path": "static/refinement.css",
+      "bytes": 14455,
+      "sha256": "78154465aa9cf26539cc418633584d53dddc5ee38d3561baee748f8a92e4a914"
+    },
+    {
+      "path": "static/styles.css",
+      "bytes": 23392,
+      "sha256": "b3a7aa162a39d66840132ee04ea513cf3b2984b884f28e895b7ea56290090037"
+    },
+    {
+      "path": "static/theme.css",
+      "bytes": 8598,
+      "sha256": "5af656a706007c05e1250b34c599996fbf9e15d04f628b227fb5eaf833b614ef"
+    },
+    {
+      "path": "storage.py",
+      "bytes": 11732,
+      "sha256": "395f1ddf6f9005a3e3bef454cd9fec9fd246dce6db63ca373993a977be7c595d"
+    },
+    {
+      "path": "uv.lock",
+      "bytes": 94996,
+      "sha256": "761509d67d21ba27dbcb2930863fe693171202c1474f9aa2f5a6273ebb745b48"
+    }
+  ]
+}

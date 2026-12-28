@@ -1,0 +1,21 @@
+[Unit]
+Description=j8buddies shared resource library (uv)
+After=network.target
+
+[Service]
+Type=simple
+User=www-data
+Group=www-data
+WorkingDirectory=/opt/j8buddies
+Environment=J8BUDDIES_DATA_DIR=/opt/j8buddies/data
+Environment=UV_CACHE_DIR=/opt/j8buddies/.uv-cache
+Environment=UV_PYTHON_DOWNLOADS=never
+Environment=PYTHONUNBUFFERED=1
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/usr/local/bin/uv run --frozen --no-sync python -m uvicorn app:create_app --factory --host 127.0.0.1 --port 8080 --workers 1 --proxy-headers --forwarded-allow-ips 127.0.0.1
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target
