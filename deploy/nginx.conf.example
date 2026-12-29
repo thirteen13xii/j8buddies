@@ -4,7 +4,7 @@ server {
     server_name example.com;
 
     # Set a limit appropriate for the server's disk and intended video uploads.
-    client_max_body_size 0;
+    client_max_body_size 600m;
     client_body_timeout 300s;
 
     location / {

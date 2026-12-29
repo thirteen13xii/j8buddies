@@ -73,11 +73,14 @@ class Store:
         with self.connect() as db:
             return db.execute("SELECT value FROM meta WHERE key = 'revision'").fetchone()[0]
 
-    def state(self):
+    def state(self, include_resources=True):
         with self.connect() as db:
             # A single read transaction keeps the snapshot and its revision consistent.
             db.execute('BEGIN')
             users = [dict(row) for row in db.execute('SELECT id,nickname,created_at,password_hash IS NULL AS needs_password FROM users ORDER BY id')]
+            if not include_resources:
+                revision = db.execute("SELECT value FROM meta WHERE key='revision'").fetchone()[0]
+                return dict(users=users, resources=[], revision=revision)
             resources = [dict(row) for row in db.execute('SELECT * FROM resources ORDER BY id DESC')]
             ratings = [dict(row) for row in db.execute('SELECT r.*, u.nickname FROM ratings r JOIN users u ON u.id=r.user_id ORDER BY r.updated_at, r.user_id')]
             previews = [dict(row) for row in db.execute('SELECT * FROM previews ORDER BY id')]

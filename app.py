@@ -9,18 +9,25 @@ import uuid
 from pathlib import Path
 from urllib.parse import urlparse
 
-from fastapi import FastAPI, File, HTTPException, Request, Response, UploadFile
+from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator, model_validator
 from starlette.concurrency import run_in_threadpool
+from starlette.datastructures import UploadFile
 
 from storage import Store
 from accounts import SESSION_COOKIE, SESSION_LIFETIME, hash_password, new_token, token_digest, verify_password
 
 ROOT = Path(__file__).resolve().parent
 PREFIX = '/j8buddies'
+# These limits apply in the application even when the service is reached
+# without the example reverse proxy. Keep the request limit below the proxy
+# limit so the multipart parser cannot be used to fill temporary storage.
+MAX_UPLOAD_FILES = 10
+MAX_UPLOAD_REQUEST_BYTES = 600 * 1024 * 1024
+MAX_UPLOAD_FILE_BYTES = 500 * 1024 * 1024
 
 
 class Nickname(BaseModel):
@@ -132,6 +139,23 @@ def create_app(data_dir: Path | None = None, seed=False):
     app.state.store, app.state.hub = store, hub
     password_slots = asyncio.Semaphore(2)
     failed_logins = {}
+    registration_attempts = {}
+
+    def client_key(request):
+        return request.client.host if request.client else 'unknown'
+
+    def rate_limited(bucket, key, limit, window):
+        now = time.monotonic()
+        recent = [moment for moment in bucket.get(key, []) if now - moment < window]
+        if len(recent) >= limit:
+            bucket[key] = recent
+            return True
+        bucket[key] = recent + [now]
+        # Keep attacker-controlled IP keys from becoming an unbounded map.
+        if len(bucket) > 4096:
+            oldest_key = min(bucket, key=lambda item: bucket[item][-1])
+            bucket.pop(oldest_key, None)
+        return False
 
     @app.exception_handler(RequestValidationError)
     async def invalid_input(request, error):
@@ -143,7 +167,44 @@ def create_app(data_dir: Path | None = None, seed=False):
         origin = request.headers.get('origin')
         if request.method in ('POST', 'PUT', 'PATCH', 'DELETE') and origin and urlparse(origin).netloc != request.headers.get('host'):
             return JSONResponse({'detail': '请从本站页面提交修改'}, status_code=403)
+        # Reject unauthenticated uploads before Starlette parses multipart data.
+        # Parsing happens before the endpoint function and can otherwise spool
+        # attacker-controlled request bodies to temporary storage.
+        if request.method == 'POST' and request.url.path.endswith('/previews'):
+            if not current_user(request):
+                return JSONResponse({'detail': '请先登录后再上传预览'}, status_code=401)
+            content_length = request.headers.get('content-length')
+            if content_length:
+                try:
+                    if int(content_length) > MAX_UPLOAD_REQUEST_BYTES:
+                        return JSONResponse({'detail': '上传请求不能超过 600 MB'}, status_code=413)
+                except ValueError:
+                    return JSONResponse({'detail': '无效的请求大小'}, status_code=400)
+            # Content-Length is optional for HTTP/1.1 chunked requests. Cap
+            # those requests at the ASGI receive boundary as well, before the
+            # multipart parser can spool the body to disk.
+            received_bytes = 0
+            original_receive = request._receive
+
+            async def limited_receive():
+                nonlocal received_bytes
+                message = await original_receive()
+                if message['type'] != 'http.request':
+                    return message
+                body = message.get('body', b'')
+                remaining = MAX_UPLOAD_REQUEST_BYTES - received_bytes
+                if len(body) > remaining:
+                    request.state.upload_body_too_large = True
+                    received_bytes += max(remaining, 0)
+                    return {'type': 'http.request', 'body': body[:max(remaining, 0)], 'more_body': False}
+                received_bytes += len(body)
+                return message
+
+            request.state.upload_body_too_large = False
+            request._receive = limited_receive
         response = await call_next(request)
+        if getattr(request.state, 'upload_body_too_large', False):
+            return JSONResponse({'detail': '上传请求不能超过 600 MB'}, status_code=413)
         response.headers['X-Content-Type-Options'] = 'nosniff'
         response.headers['Referrer-Policy'] = 'same-origin'
         if request.url.path.startswith(PREFIX + '/api'):
@@ -194,12 +255,17 @@ def create_app(data_dir: Path | None = None, seed=False):
 
     @app.get(PREFIX + '/api/state')
     async def state(request: Request):
-        snapshot = store.state()
-        snapshot['current_user'] = current_user(request)
+        user = current_user(request)
+        # User names are needed to select an account, while resources and
+        # their addresses, ratings, and preview metadata require a session.
+        snapshot = store.state(include_resources=bool(user))
+        snapshot['current_user'] = user
         return snapshot
 
     @app.post(PREFIX + '/api/users', status_code=201)
     async def create_user(payload: Registration, request: Request, response: Response):
+        if rate_limited(registration_attempts, client_key(request), limit=5, window=3600):
+            raise HTTPException(429, '注册尝试次数较多，请稍后再试')
         async with password_slots:
             stored_hash = await run_in_threadpool(hash_password, payload.password)
         try:
@@ -217,12 +283,15 @@ def create_app(data_dir: Path | None = None, seed=False):
             raise HTTPException(404, '这个扎啤不存在')
         if not user['password_hash']:
             raise HTTPException(409, '这个旧扎啤还没有密码，请先设置密码')
-        key = (payload.user_id, request.client.host if request.client else '')
+        key = (payload.user_id, client_key(request))
         timestamp = time.monotonic()
         failures = [moment for moment in failed_logins.get(key, []) if timestamp - moment < 60]
         if len(failures) >= 8:
             raise HTTPException(429, '尝试次数较多，请一分钟后再试')
         failed_logins[key] = failures + [timestamp]
+        if len(failed_logins) > 4096:
+            oldest_key = min(failed_logins, key=lambda item: failed_logins[item][-1])
+            failed_logins.pop(oldest_key, None)
         async with password_slots:
             valid = await run_in_threadpool(verify_password, user['password_hash'], payload.password)
         if not valid:
@@ -295,10 +364,24 @@ def create_app(data_dir: Path | None = None, seed=False):
         return {'ok': True, 'id': identity, 'resource_id': resource_id}
 
     @app.post(PREFIX + '/api/resources/{identity}/previews', status_code=201)
-    async def upload(identity: int, request: Request, files: list[UploadFile] = File(...)):
+    async def upload(identity: int, request: Request):
         authenticated(request)
         require('resources', identity)
+        # Parse multipart only after authentication and with a strict file
+        # count. FastAPI's automatic body parsing uses a much higher default
+        # and would create temporary files before the endpoint runs.
+        form = await request.form(max_files=MAX_UPLOAD_FILES, max_fields=0)
+        values = form.getlist('files')
+        files = [value for value in values if isinstance(value, UploadFile)]
+        if not files or len(files) != len(values):
+            await form.close()
+            if not files:
+                raise HTTPException(422, '请至少上传一个文件')
+            raise HTTPException(400, '上传表单只允许使用 files 文件字段')
+        if len(files) > MAX_UPLOAD_FILES:
+            raise HTTPException(413, f'一次最多上传 {MAX_UPLOAD_FILES} 个文件')
         written, previews = [], []
+        total_bytes = 0
         try:
             for file in files:
                 header = await file.read(4096)
@@ -306,10 +389,18 @@ def create_app(data_dir: Path | None = None, seed=False):
                 filename = uuid.uuid4().hex + extension
                 path = store.directory / 'uploads' / filename
                 written.append(path)
+                file_bytes = len(header)
+                if file_bytes > MAX_UPLOAD_FILE_BYTES:
+                    raise HTTPException(413, '单个上传文件不能超过 500 MB')
                 with path.open('wb') as target:
                     target.write(header)
                     while chunk := await file.read(1024 * 1024):
+                        file_bytes += len(chunk)
+                        total_bytes += len(chunk)
+                        if file_bytes > MAX_UPLOAD_FILE_BYTES or total_bytes + len(header) > MAX_UPLOAD_REQUEST_BYTES:
+                            raise HTTPException(413, '上传文件超过大小限制')
                         target.write(chunk)
+                total_bytes += len(header)
                 previews.append(dict(filename=filename, original_name=(file.filename or '预览')[:240], kind=kind, mime=mime))
             try:
                 store.add_previews(identity, previews)
@@ -327,7 +418,8 @@ def create_app(data_dir: Path | None = None, seed=False):
         return {'count': len(previews)}
 
     @app.get(PREFIX + '/media/{identity}')
-    async def media(identity: int, v: str | None = None):
+    async def media(identity: int, request: Request, v: str | None = None):
+        authenticated(request)
         preview = store.preview(identity)
         if not preview:
             raise HTTPException(404, '预览不存在')
@@ -339,7 +431,7 @@ def create_app(data_dir: Path | None = None, seed=False):
         path = directory / preview['filename']
         if not path.is_file():
             raise HTTPException(404, '找不到预览文件')
-        return FileResponse(path, media_type=preview['mime'], headers={'Cache-Control': 'public, max-age=86400'})
+        return FileResponse(path, media_type=preview['mime'], headers={'Cache-Control': 'private, no-store'})
 
     @app.get(PREFIX + '/api/events')
     async def events(request: Request):
