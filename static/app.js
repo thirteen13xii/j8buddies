@@ -157,7 +157,8 @@ function renderList() {
   if (resources.length) $('#resource-list').innerHTML = resources.map(renderResource).join('');
   else {
     const needsIdentity = activeFilter !== 'all' && !activeUser;
-    $('#resource-list').innerHTML = `<div class="empty-state">${icon(needsIdentity ? 'user' : query ? 'search' : 'box')}<h3>${needsIdentity ? '先选择你的身份' : query ? '暂时没有找到相关资源' : activeFilter === 'rated' ? '还没有留下评分' : activeFilter === 'unrated' ? '这些资源，你都评过了' : '第一份好资源，等你来分享'}</h3><p>${needsIdentity ? '选择昵称，就能查看自己的评分记录。' : query ? '试试其他关键词，或者分享一份新的发现。' : activeFilter === 'all' ? '从一个名称、一条链接开始，一起填满这里。' : '慢慢发现，按自己的感受打分。'}</p>${needsIdentity ? '<button class="button secondary" data-action="identity">选择身份</button>' : !query && activeFilter === 'all' ? '<button class="button primary" data-action="new-resource">添加资源</button>' : ''}</div>`;
+    const needsLogin = !activeUser;
+    $('#resource-list').innerHTML = `<div class="empty-state">${icon(needsLogin || needsIdentity ? 'user' : query ? 'search' : 'box')}<h3>${needsLogin ? '登录后查看共享资源' : needsIdentity ? '先选择你的身份' : query ? '暂时没有找到相关资源' : activeFilter === 'rated' ? '还没有留下评分' : activeFilter === 'unrated' ? '这些资源，你都评过了' : '第一份好资源，等你来分享'}</h3><p>${needsLogin ? '选择昵称并输入密码，才能查看资源、评价和预览。' : needsIdentity ? '选择昵称，就能查看自己的评分记录。' : query ? '试试其他关键词，或者分享一份新的发现。' : activeFilter === 'all' ? '从一个名称、一条链接开始，一起填满这里。' : '慢慢发现，按自己的感受打分。'}</p>${needsLogin || needsIdentity ? '<button class="button secondary" data-action="identity">登录</button>' : !query && activeFilter === 'all' ? '<button class="button primary" data-action="new-resource">添加资源</button>' : ''}</div>`;
   }
   $('#list-caption').textContent = `显示 ${resources.length} / ${collection.resources.length} 份资源`;
 }
